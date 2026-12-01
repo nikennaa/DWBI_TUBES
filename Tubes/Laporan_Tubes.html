@@ -1,0 +1,314 @@
+<!doctype html><meta charset="utf-8"><style>body{font:11pt/1.5 'Times New Roman',serif;margin:0 auto;max-width:800px}h1{font-size:20pt}h2{font-size:14pt;margin-top:22pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8pt 0}td,th{border:1px solid #888;padding:3px 5px;vertical-align:top}th{background:#eee}code{font-size:9pt}</style><h1>TUGAS BESAR DWBI 2026</h1>
+<h2>Data Warehouse, Data Mining, dan Dashboard KPI Keuangan Hotel</h2>
+<p>Mata Kuliah BBK3BAB3 Data Warehouse dan Business Intelligence</p>
+<p>Kelas: [KelasXX]<br />
+Kelompok: [KelompokXX]<br />
+Anggota: [Nama 1 / NIM], [Nama 2 / NIM], [Nama 3 / NIM], [Nama 4 / NIM]<br />
+Tautan dashboard online: [diisi setelah dashboard dipublikasikan]</p>
+<hr />
+<h2>1. Perumusan Objective, Balanced Scorecard, dan KPI</h2>
+<p>Studi kasus yang dipilih adalah Pariwisata dan Perhotelan, dengan data reservasi dua hotel di Portugal (City Hotel dan Resort Hotel). Perspektif Balanced Scorecard yang dipakai adalah Keuangan. Objective yang ditetapkan adalah meningkatkan pendapatan kamar secara berkelanjutan sekaligus menekan kerugian akibat pembatalan reservasi pada periode Januari sampai Agustus 2017, dibandingkan dengan periode yang sama pada 2016 sebagai baseline.</p>
+<p>Periode dipilih Januari sampai Agustus karena data 2017 berakhir pada Agustus, sehingga perbandingan antartahun tetap sebanding. Pendapatan kamar (<em>room revenue</em>) dihitung sebagai ADR dikalikan jumlah malam menginap, dan hanya reservasi yang tidak dibatalkan yang dihitung sebagai pendapatan terealisasi. Berikut adalah enam KPI yang diturunkan dari objective tersebut beserta target dan hasil pengukurannya.</p>
+<table>
+<thead>
+<tr>
+<th>Kode</th>
+<th>KPI</th>
+<th>Rumus</th>
+<th>Target</th>
+<th>Aktual 2017</th>
+<th>Pencapaian</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>Room revenue reservasi terkonfirmasi</td>
+<td>SUM(adr x malam), is_canceled = 0</td>
+<td>naik 15% dari baseline € 7.172.670,84 menjadi € 8.248.571,47</td>
+<td>€ 8.822.381,23</td>
+<td>107,0%</td>
+<td>Tercapai</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Average Daily Rate (ADR)</td>
+<td>room revenue dibagi room-nights</td>
+<td>minimal € 110,00 (baseline € 101,95)</td>
+<td>€ 115,66</td>
+<td>105,1%</td>
+<td>Tercapai</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Room-nights terjual</td>
+<td>SUM(malam), is_canceled = 0</td>
+<td>naik 10% dari baseline 70.353 menjadi 77.388</td>
+<td>76.280</td>
+<td>98,6%</td>
+<td>Tidak tercapai</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>Tingkat pembatalan</td>
+<td>pembatalan dibagi seluruh reservasi</td>
+<td>maksimal 25,00% (baseline 25,72%)</td>
+<td>32,04%</td>
+<td>78,0%</td>
+<td>Tidak tercapai</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Revenue hilang akibat pembatalan</td>
+<td>revenue reservasi batal dibagi seluruh revenue</td>
+<td>maksimal 30,00% (baseline 31,60%)</td>
+<td>38,23%</td>
+<td>78,5%</td>
+<td>Tidak tercapai</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>Porsi revenue kanal Direct dan Corporate</td>
+<td>revenue kedua segmen dibagi revenue terkonfirmasi</td>
+<td>minimal 20,00% (baseline 18,20%)</td>
+<td>19,43%</td>
+<td>97,1%</td>
+<td>Tidak tercapai</td>
+</tr>
+</tbody>
+</table>
+<p>Aturan status mengikuti materi KPI: pencapaian untuk KPI yang semakin besar semakin baik adalah aktual dibagi target, sedangkan untuk KPI yang semakin kecil semakin baik (F4 dan F5) adalah target dibagi aktual. KPI dinyatakan tercapai bila pencapaian mencapai 100% atau lebih. Target ditetapkan dari baseline 2016 ditambah asumsi perbaikan yang eksplisit, bukan dari angka aktual 2017, sehingga status bukan hasil hitung mundur.</p>
+<h2>2. Analisis Sumber Data</h2>
+<h3>2.1 Sumber data</h3>
+<p>Data utama adalah <em>Hotel Booking Demand</em> (Antonio, Almeida, dan Nunes, 2019) yang tersedia di Kaggle dan dipakai pula dalam proyek TidyTuesday. Berkas <code>hotels.csv</code> berisi 119.390 reservasi dan 32 kolom, dengan tanggal kedatangan dari Juli 2015 sampai Agustus 2017. Data pendukung adalah tabel kode negara ISO 3166 (<code>country-codes.csv</code>, 249 negara) dari repositori <code>datasets/country-codes</code>, yang menambahkan nama negara, wilayah (<em>region</em>), dan subwilayah. Kolom <code>country</code> pada data utama berisi kode tiga huruf, sehingga kedua data digabungkan melalui kunci kode ISO3.</p>
+<h3>2.2 Exploratory data analysis</h3>
+<p>Pemeriksaan awal pada data utama menghasilkan temuan berikut.</p>
+<table>
+<thead>
+<tr>
+<th>Temuan</th>
+<th>Jumlah</th>
+<th>Penanganan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baris duplikat penuh</td>
+<td>31.994</td>
+<td>dibuang (hash seluruh kolom)</td>
+</tr>
+<tr>
+<td><code>country</code> kosong</td>
+<td>488</td>
+<td>diisi kode <code>UNK</code></td>
+</tr>
+<tr>
+<td>Kode negara tidak baku (<code>CN</code>, <code>TMP</code>)</td>
+<td>beberapa baris</td>
+<td>dipetakan ke <code>CHN</code> dan <code>TLS</code></td>
+</tr>
+<tr>
+<td><code>children</code> kosong</td>
+<td>4</td>
+<td>diisi 0</td>
+</tr>
+<tr>
+<td><code>adr</code> negatif atau di atas 1.000</td>
+<td>2 baris ekstrem (min -6,38; maks 5.400)</td>
+<td>dibuang</td>
+</tr>
+<tr>
+<td>Reservasi tanpa tamu (adults, children, babies = 0)</td>
+<td>403 sebelum dedup</td>
+<td>dibuang</td>
+</tr>
+<tr>
+<td>Reservasi 0 malam</td>
+<td>beberapa baris</td>
+<td>dibuang</td>
+</tr>
+<tr>
+<td><code>agent</code> dan <code>company</code> kosong</td>
+<td>16.340 dan 112.593</td>
+<td>kolom tidak dimuat ke DW</td>
+</tr>
+</tbody>
+</table>
+<p>Setelah pembersihan tersisa 86.636 reservasi. Selisih satu baris dibanding perhitungan pembanding di Python (86.637) belum ditelusuri sebabnya, tetapi tidak memengaruhi KPI karena seluruh nilai KPI di DW sama dengan nilai pembanding sampai dua desimal.</p>
+<p>Pola awal yang terlihat adalah sebagai berikut. Tingkat pembatalan City Hotel (30,2%) lebih tinggi dibanding Resort Hotel (23,7%). Segmen <em>Online TA</em> memiliki 51.284 reservasi dengan pembatalan 35,5%, sedangkan <em>Groups</em> 27,2% dan <em>Aviation</em> 19,8%. Reservasi dengan deposit <em>Non Refund</em> justru dibatalkan 94,7% (1.037 reservasi), jauh di atas <em>No Deposit</em> 26,9% (85.492 reservasi). Pola ini sudah dikenal pada dataset ini dan diduga terkait pemesanan kelompok atau agen yang tidak menginap, sehingga variabel ini dipakai sebagai fitur model dan bukan dianggap sebagai pencegah pembatalan.</p>
+<h2>3. Star Schema</h2>
+<p>Star schema dirancang dengan satu tabel fakta berbutir (<em>grain</em>) satu baris per reservasi setelah deduplikasi. Berikut adalah elemen-elemen yang dirancang, dan DDL lengkapnya tersedia pada <code>sql/01_ddl_star_schema.sql</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Tabel</th>
+<th>Jenis</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fact_booking</code></td>
+<td>fakta</td>
+<td>measures: <code>lead_time</code>, <code>total_nights</code>, <code>adr</code>, <code>room_revenue</code>, <code>adults</code>, <code>children</code>, <code>babies</code>, <code>is_canceled</code>, <code>is_repeated_guest</code>, <code>previous_cancellations</code>, <code>booking_changes</code>, <code>days_in_waiting_list</code>, <code>parking_spaces</code>, <code>special_requests</code></td>
+</tr>
+<tr>
+<td><code>dim_date</code></td>
+<td>dimensi</td>
+<td>kunci <code>yyyymmdd</code>, tahun, kuartal, bulan, minggu, hari, penanda akhir pekan, musim; dipakai dua kali (kedatangan dan tanggal status)</td>
+</tr>
+<tr>
+<td><code>dim_hotel</code></td>
+<td>dimensi</td>
+<td>jenis hotel (2 baris)</td>
+</tr>
+<tr>
+<td><code>dim_country</code></td>
+<td>dimensi</td>
+<td>ISO3, nama negara, region, subregion (data pendukung, 250 baris termasuk <code>UNK</code>)</td>
+</tr>
+<tr>
+<td><code>dim_channel</code></td>
+<td>dimensi</td>
+<td>segmen pasar, kanal distribusi, penanda direct (26 baris)</td>
+</tr>
+<tr>
+<td><code>dim_room</code></td>
+<td>dimensi</td>
+<td>tipe kamar yang dipesan (9 baris)</td>
+</tr>
+<tr>
+<td><code>dim_booking_terms</code></td>
+<td>dimensi</td>
+<td>jenis makanan, deposit, tipe pelanggan (36 baris)</td>
+</tr>
+<tr>
+<td><code>fact_cancel_prediction</code></td>
+<td>fakta hasil model</td>
+<td>probabilitas batal, label prediksi, penanda data uji</td>
+</tr>
+<tr>
+<td><code>dim_kpi_target</code></td>
+<td>referensi</td>
+<td>baseline dan target setiap KPI</td>
+</tr>
+</tbody>
+</table>
+<p>Skema diimplementasikan pada MySQL (diuji pada MariaDB 11.4 lokal dan siap dipindahkan ke Aiven). Seluruh kunci asing dipasang secara eksplisit, dan <code>room_revenue</code> disimpan sebagai measure turunan agar kueri KPI tidak mengulang perkalian. Status KPI dihitung di DW melalui view <code>v_kpi_status</code> (<code>sql/03_kpi_views.sql</code>), sehingga dashboard hanya menampilkan hasil.</p>
+<p>[Sisipkan: diagram star schema dari Visual Paradigm / DBML dan tangkapan layar daftar tabel di Aiven]</p>
+<h2>4. Implementasi ETL</h2>
+<p>ETL dibangun di Pentaho Data Integration 10.2 sebagai satu <em>job</em> (<code>etl/job_etl_hotel_dw.kjb</code>) dengan lima entri berurutan. Berikut adalah urutan kerjanya.</p>
+<table>
+<thead>
+<tr>
+<th>Urutan</th>
+<th>Entri</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hapus tabel lama</td>
+<td>menjalankan <code>00_drop_all.sql</code> agar job dapat diulang</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Buat skema DW</td>
+<td>menjalankan DDL star schema</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>tr_dim_country</code></td>
+<td>membaca <code>country_codes.csv</code>, menyusun nama negara, region, subregion, lalu memuat <code>dim_country</code> (249 baris)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Isi dim_date dan target KPI</td>
+<td>membangkitkan 1.461 tanggal (2014 sampai 2017), baris negara <code>UNK</code>, dan enam target KPI</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>tr_fact_booking</code></td>
+<td>membaca <code>hotels.csv</code>, membuang duplikat, membersihkan dan menurunkan atribut, mengisi dimensi, lalu memuat fakta</td>
+</tr>
+</tbody>
+</table>
+<p>Transformasi <code>tr_fact_booking</code> memakai langkah <em>CSV file input</em>, <em>Unique rows (HashSet)</em> untuk membuang 31.995 duplikat, <em>Modified JavaScript Value</em> untuk membersihkan nilai, menghitung total malam, <code>room_revenue</code>, kunci tanggal, dan penanda direct, <em>Filter rows</em> untuk menyaring baris tidak valid, <em>Add sequence</em> untuk <code>booking_id</code>, empat langkah <em>Combination lookup/update</em> yang mengisi dimensi hotel, kanal, kamar, dan ketentuan pemesanan beserta kunci pengganti, satu <em>Database lookup</em> untuk <code>dim_country</code>, dan <em>Table output</em> ke <code>fact_booking</code>. Job dijalankan melalui <code>Kitchen</code> (skrip <code>etl/run_etl.ps1</code>) dan menghasilkan 86.636 baris pada <code>fact_booking</code> dengan total <code>room_revenue</code> € 34.446.141.</p>
+<p>Dua kendala ditemukan dan diperbaiki selama pengujian. Pertama, tanggal status reservasi dimulai sejak Oktober 2014, lebih awal dari tanggal kedatangan pertama, sehingga <code>dim_date</code> harus dimulai dari 2014. Kedua, fungsi <code>parseInt</code> pada JavaScript Pentaho membaca "08" dan "09" sebagai oktal bila tanpa radix, sehingga kunci tanggal bulan Agustus dan September salah dan melanggar kunci asing; perbaikannya adalah memakai radix 10. Kredensial database dikirim lewat berkas <code>.env</code> sehingga job yang sama berjalan terhadap Aiven tanpa mengubah berkas <code>.ktr</code>.</p>
+<p>[Sisipkan: tangkapan layar kanvas Spoon untuk <code>tr_fact_booking</code> dan <code>tr_dim_country</code>, serta hasil <code>SELECT COUNT(*)</code> tiap tabel di Aiven]</p>
+<h2>5. Implementasi Data Mining</h2>
+<p>Metode yang dipakai adalah klasifikasi biner untuk memprediksi pembatalan reservasi (<code>is_canceled</code>), yang mendukung pengukuran KPI F4 dan F5. Fitur diambil langsung dari DW melalui gabungan fakta dan dimensi, dan hanya memuat informasi yang sudah diketahui pada saat reservasi dibuat: hotel, negara, segmen pasar, kanal, deposit, tipe pelanggan, tipe kamar, jenis makanan, <em>lead time</em>, bulan dan minggu kedatangan, jumlah malam dan tamu, ADR, riwayat tamu, perubahan pemesanan, daftar tunggu, permintaan parkir, dan permintaan khusus. Kolom <code>reservation_status</code>, tanggal status, dan <code>assigned_room_type</code> sengaja dikeluarkan karena baru diketahui setelah kejadian dan akan menimbulkan kebocoran data (<em>data leakage</em>).</p>
+<p>Data dibagi 80% latih dan 20% uji secara berstrata (17.328 reservasi uji). Dua model dibandingkan, yaitu regresi logistik dan <em>HistGradientBoosting</em>.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Akurasi</th>
+<th>Presisi</th>
+<th>Recall</th>
+<th>F1</th>
+<th>ROC-AUC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regresi logistik</td>
+<td>78,6%</td>
+<td>67,0%</td>
+<td>44,9%</td>
+<td>0,538</td>
+<td>0,829</td>
+</tr>
+<tr>
+<td>HistGradientBoosting (dipilih)</td>
+<td>83,3%</td>
+<td>73,7%</td>
+<td>61,6%</td>
+<td>0,671</td>
+<td>0,894</td>
+</tr>
+</tbody>
+</table>
+<p>Matriks konfusi model terpilih pada data uji adalah 11.474 benar tidak batal, 1.057 salah diprediksi batal, 1.841 batal yang terlewat, dan 2.956 benar batal. Kalibrasi skor cukup baik: reservasi dengan skor di bawah 20% dibatalkan 5,2%, sedangkan skor 80% ke atas dibatalkan 90,2%. Faktor terpenting menurut <em>permutation importance</em> adalah segmen pasar, negara, <em>lead time</em>, permintaan parkir, dan jumlah permintaan khusus. Probabilitas seluruh reservasi ditulis ke tabel <code>fact_cancel_prediction</code> dengan penanda <code>is_test_set</code> agar dashboard hanya menilai kualitas model pada data uji. Penulisan tabel prediksi ke DW ini perlu dikonfirmasi kepada dosen karena aturan Tugas Besar belum menyebutkannya.</p>
+<h2>6. Perancangan Dashboard KPI</h2>
+<p>Dashboard menampilkan enam kartu KPI beserta status tercapai atau tidak tercapai, tren revenue dan pembatalan bulanan 2016 dibanding 2017, pembatalan per segmen pasar dan jenis deposit, kalibrasi prediksi model, ringkasan kinerja model, dan rekomendasi. Seluruh angka berasal dari kueri ke DW; kueri untuk setiap kartu tersedia pada <code>sql/04_dashboard_queries.sql</code> sehingga dapat dipindahkan ke Metabase, Power BI, atau Tableau. Versi pratinjau (<code>dashboard/index.html</code>) dibangun dari DW dan dipakai untuk memeriksa angka sebelum dashboard dipublikasikan pada alat yang dipersyaratkan.</p>
+<p>Tautan dashboard online: [diisi setelah publikasi]</p>
+<p>Hasil pengukuran menunjukkan dua dari enam KPI tercapai. Revenue (F1) dan ADR (F2) melampaui target, sedangkan room-nights (F3), pembatalan (F4), revenue hilang (F5), dan porsi kanal langsung (F6) belum tercapai.</p>
+<p>Rekomendasi bagi tim eksekutif adalah sebagai berikut.</p>
+<ol>
+<li>Pembatalan 32,04% (F4) dan revenue hilang 38,23% (F5) adalah masalah utama. Terapkan deposit atau jaminan kartu pada segmen berisiko tinggi, dan gunakan skor model untuk konfirmasi ulang serta overbooking terukur pada reservasi baru.</li>
+<li>Pertumbuhan revenue datang dari kenaikan tarif (ADR € 115,66), bukan volume (room-nights 98,6% dari target). Uji promosi pada jendela pemesanan pendek untuk menaikkan jumlah malam terjual.</li>
+<li>Porsi Direct dan Corporate 19,43% hanya kurang 0,57 poin dari target 20%. Insentif pemesanan langsung dapat menutup selisih tersebut dan mengurangi ketergantungan pada <em>Online TA</em> yang pembatalannya 35,5%.</li>
+</ol>
+<h2>7. Pembagian Tugas Anggota Tim</h2>
+<table>
+<thead>
+<tr>
+<th>Anggota</th>
+<th>Tanggung jawab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[Nama 1]</td>
+<td>[diisi]</td>
+</tr>
+<tr>
+<td>[Nama 2]</td>
+<td>[diisi]</td>
+</tr>
+<tr>
+<td>[Nama 3]</td>
+<td>[diisi]</td>
+</tr>
+<tr>
+<td>[Nama 4]</td>
+<td>[diisi]</td>
+</tr>
+</tbody>
+</table>
+<h2>8. Lampiran Bukti Penggunaan AI</h2>
+<p>AI (Claude) dipakai pada tahap berikut: pemilihan domain dan dataset, EDA dan penetapan target KPI, penulisan DDL star schema, pembangkitan dan pengujian transformasi serta job Pentaho, pemodelan klasifikasi pembatalan, pembuatan dashboard, dan penyusunan draf laporan. Seluruh angka pada laporan diperiksa ulang terhadap hasil kueri pada DW.</p>
+<p>Bukti: [tautan percakapan atau berkas HTML ekspor percakapan diisi oleh kelompok]</p>

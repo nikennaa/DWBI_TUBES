@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard KPI Hotel</title>
+<script>/*CHARTJS*/</script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2433;--mut:#667085;--line:#e4e7ec;--ok:#12805c;--okbg:#e3f5ee;--bad:#b42318;--badbg:#fdeceb;--a:#2b59c3;--b:#c47b1c}
+@media(prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--mut:#9aa4b5;--line:#2a3344;--ok:#4cc79a;--okbg:#12342a;--bad:#ff8a80;--badbg:#3a1b19;--a:#7da2ff;--b:#e8b04d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+.w{max-width:1180px;margin:0 auto;padding:20px 16px 48px}h1{font-size:22px;margin:0}p.s{color:var(--mut);margin:4px 0 20px}
+.g{display:grid;gap:14px}.k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.c2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kn{font-size:12.5px;color:var(--mut);min-height:36px}.kv{font-size:26px;font-weight:650;margin:2px 0}.kt{font-size:12.5px;color:var(--mut)}
+.b{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.ok{background:var(--okbg);color:var(--ok)}.no{background:var(--badbg);color:var(--bad)}
+h2{font-size:15px;margin:0 0 8px}.cv{position:relative;height:250px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+</style></head><body><div class="w">
+<h1>Kinerja Keuangan Hotel: Jan–Agu 2017 vs target</h1>
+<p class="s">Perspektif Balanced Scorecard Keuangan. Sumber: data warehouse Hotel Booking (City Hotel dan Resort Hotel, Portugal). Status dihitung di DW (view v_kpi_status).</p>
+<div class="g k" id="kpi"></div>
+<div class="g c2">
+<div class="card"><h2>Room revenue per bulan (booking terkonfirmasi, EUR)</h2><div class="cv"><canvas id="c1"></canvas></div></div>
+<div class="card"><h2>Tingkat pembatalan per bulan (%)</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+<div class="card"><h2>Pembatalan per segmen pasar, 2017 (%)</h2><div class="cv"><canvas id="c3"></canvas></div></div>
+<div class="card"><h2>Pembatalan per jenis deposit (%)</h2><div class="cv"><canvas id="c4"></canvas></div></div>
+<div class="card"><h2>Prediksi risiko batal vs kenyataan (data uji)</h2><div class="cv"><canvas id="c5"></canvas></div></div>
+<div class="card"><h2>Model prediksi pembatalan</h2><div id="mdl"></div></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Rekomendasi bagi tim eksekutif</h2><ul id="rec"></ul></div>
+</div>
+<script>
+/*DATA*/
+const f=(v,d=0)=>Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt={F1:v=>'€ '+f(v),F2:v=>'€ '+f(v,2),F3:v=>f(v)+' malam',F4:v=>f(v,2)+'%',F5:v=>f(v,2)+'%',F6:v=>f(v,2)+'%'};
+document.getElementById('kpi').innerHTML=D.kpi.map(k=>`<div class="card"><div class="kn">${k.kpi_code} · ${k.kpi_name}</div><div class="kv">${fmt[k.kpi_code](k.actual)}</div>
+<div class="kt">Target ${k.direction=='LOWER'?'≤':'≥'} ${fmt[k.kpi_code](k.target_val)} · ${f(k.pencapaian_pct,1)}%</div><span class="b ${k.status=='Tercapai'?'ok':'no'}">${k.status}</span></div>`).join('');
+const mo=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu'];const C={y2016:'#8a94a6',y2017:getComputedStyle(document.documentElement).getPropertyValue('--a')||'#2b59c3'};
+Chart.defaults.color=getComputedStyle(document.body).color;Chart.defaults.maintainAspectRatio=false;
+const ser=(y,key)=>mo.map((_,i)=>{const r=D.trend.find(t=>t.y==y&&t.m==i+1);return r?r[key]:null});
+const two=(id,key)=>new Chart(id,{type:'line',data:{labels:mo,datasets:[{label:'2016',data:ser(2016,key),borderColor:'#8a94a6',tension:.25},{label:'2017',data:ser(2017,key),borderColor:'#2b59c3',tension:.25}]}});
+two('c1','rev');two('c2','canc');
+new Chart('c3',{type:'bar',data:{labels:D.seg.map(s=>s.seg),datasets:[{data:D.seg.map(s=>s.canc),backgroundColor:'#c47b1c'}]},options:{plugins:{legend:{display:false}}}});
+new Chart('c4',{type:'bar',data:{labels:D.dep.map(s=>s.dep),datasets:[{data:D.dep.map(s=>s.canc),backgroundColor:'#2b59c3'}]},options:{plugins:{legend:{display:false}}}});
+new Chart('c5',{type:'bar',data:{labels:D.risk.map(r=>r.b),datasets:[{label:'Pembatalan nyata (%)',data:D.risk.map(r=>r.real_rate*100),backgroundColor:'#c47b1c'}]}});
+const m=D.best;document.getElementById('mdl').innerHTML=`<table><tr><th>Algoritma</th><td>${D.model}</td></tr><tr><th>ROC-AUC</th><td>${f(m.roc_auc,3)}</td></tr><tr><th>Akurasi</th><td>${f(m.accuracy*100,1)}%</td></tr>
+<tr><th>Presisi</th><td>${f(m.precision*100,1)}%</td></tr><tr><th>Recall</th><td>${f(m.recall*100,1)}%</td></tr><tr><th>F1</th><td>${f(m.f1,3)}</td></tr><tr><th>Data uji</th><td>${f(m.n)} reservasi</td></tr></table>`;
+const k=Object.fromEntries(D.kpi.map(x=>[x.kpi_code,x]));
+document.getElementById('rec').innerHTML=[
+`Pembatalan (F4 ${f(k.F4.actual,2)}% vs batas ${f(k.F4.target_val)}%) dan revenue yang hilang (F5 ${f(k.F5.actual,2)}%) gagal; prioritaskan deposit untuk segmen berisiko tinggi, karena kelompok dengan skor model ≥ 80% hampir seluruhnya benar-benar batal.`,
+`Reservasi Jan–Agu 2017 dengan skor risiko ≥ 50% bernilai € ${f(D.atrisk)} (sebagian besar akhirnya batal); pada reservasi baru, skor ini dipakai untuk konfirmasi ulang dan overbooking terukur.`,
+`Pertumbuhan revenue (F1) dan ADR (F2) tercapai, tetapi room-nights (F3 ${f(k.F3.pencapaian_pct,1)}%) tertinggal tipis; tarif naik, volume belum, sehingga promosi jendela pemesanan pendek perlu diuji.`,
+`Porsi kanal Direct+Corporate (F6 ${f(k.F6.actual,2)}% vs ${f(k.F6.target_val)}%) hanya kurang sedikit; insentif pemesanan langsung dapat menutup selisih dan mengurangi ketergantungan pada agen.`].map(t=>`<li>${t}</li>`).join('');
+</script></body></html>

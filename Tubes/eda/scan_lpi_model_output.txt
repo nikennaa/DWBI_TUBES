@@ -1,0 +1,33 @@
+negara tidak terpetakan: 0 | baris: 0
+baris dengan LPI 2016: 179992 (99.71%)
+negara tanpa LPI 2016: ['AZE', 'BLZ', 'BRB', 'CAF', 'ESH', 'GLP', 'GMB', 'GUF', 'LKA', 'MTQ', 'SSD', 'SUR', 'SWZ', 'TWN', 'YEM']
+
+negara (>=200 baris & ada LPI 2016): 76
+korelasi Pearson late_rate vs LPI OVRL: -0.009 | Spearman: +0.015
+korelasi Pearson late_rate vs LPI TIME: +0.009 | Spearman: -0.027
+korelasi Pearson late_rate vs LPI CUST: -0.056 | Spearman: -0.006
+korelasi Pearson late_rate vs LPI INFR: -0.053 | Spearman: -0.018
+
+late rate per kuartil LPI overall (level baris):
+             mean   size
+kel_lpi                 
+Q1 rendah  0.5451  45884
+Q2         0.5503  44655
+Q3         0.5476  67137
+Q4 tinggi  0.5530  22316
+
+late rate per kuartil LPI x Shipping Mode:
+Shipping Mode  First Class  Same Day  Second Class  Standard Class
+kel_lpi                                                           
+Q1 rendah            0.958     0.451         0.764           0.378
+Q2                   0.949     0.458         0.761           0.382
+Q3                   0.953     0.470         0.767           0.381
+Q4 tinggi            0.951     0.430         0.780           0.384
+
+akurasi aturan 'tebak mayoritas per Shipping Mode': 0.6973
+  + Market: 0.6974
+  + Customer Segment: 0.6973
+  + Department Name: 0.6975
+  + Type: 0.6973
+
+[sklearn belum terpasang, uji model dilewati]

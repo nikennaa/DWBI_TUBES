@@ -1,0 +1,11 @@
+SET FOREIGN_KEY_CHECKS=0;
+DROP TABLE IF EXISTS fact_cancel_prediction;
+DROP TABLE IF EXISTS fact_booking;
+DROP TABLE IF EXISTS dim_booking_terms;
+DROP TABLE IF EXISTS dim_room;
+DROP TABLE IF EXISTS dim_channel;
+DROP TABLE IF EXISTS dim_country;
+DROP TABLE IF EXISTS dim_hotel;
+DROP TABLE IF EXISTS dim_date;
+DROP TABLE IF EXISTS dim_kpi_target;
+SET FOREIGN_KEY_CHECKS=1;
